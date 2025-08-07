@@ -2,6 +2,8 @@
 
 This is a modern nutrition tracking and meal planning application called NutriPlan. The application allows users to track their daily food intake, set nutritional goals, plan meals, and monitor their progress. It features a comprehensive food database, meal planning interface, nutrition analytics, and goal management. The app supports daily and weekly meal planning with detailed nutritional breakdowns and visual progress indicators.
 
+**Recent Update (August 2025)**: Added multi-user authentication system using Replit Auth, allowing secure login/logout functionality and user-specific data isolation.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -29,6 +31,7 @@ The client-side structure separates concerns into:
 The backend is built with Express.js and follows a REST API pattern:
 
 - **Framework**: Express.js with TypeScript for type safety
+- **Authentication**: Replit OpenID Connect integration with session management
 - **API Design**: RESTful endpoints for CRUD operations on foods, meal plans, and user data
 - **Validation**: Zod schemas shared between frontend and backend for consistent validation
 - **Error Handling**: Centralized error handling middleware with structured error responses
@@ -36,6 +39,7 @@ The backend is built with Express.js and follows a REST API pattern:
 The server structure includes:
 - `routes.ts` - API endpoint definitions and request handling
 - `storage.ts` - Data access layer interface and in-memory storage implementation
+- `replitAuth.ts` - Authentication middleware and session management
 - `vite.ts` - Development server integration with Vite for hot reloading
 
 ## Data Storage

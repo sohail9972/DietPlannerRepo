@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   insertFoodSchema,
   insertMealPlanSchema,
@@ -11,13 +12,27 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   // Foods routes
   app.get("/api/foods", async (req, res) => {
     try {
       const foods = await storage.getFoods();
       res.json(foods);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch foods", error: error.message });
+      res.status(500).json({ message: "Failed to fetch foods", error: String(error) });
     }
   });
 
@@ -30,7 +45,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const foods = await storage.searchFoods(query);
       res.json(foods);
     } catch (error) {
-      res.status(500).json({ message: "Failed to search foods", error: error.message });
+      res.status(500).json({ message: "Failed to search foods", error: String(error) });
     }
   });
 
@@ -40,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const food = await storage.createFood(validatedFood);
       res.status(201).json(food);
     } catch (error) {
-      res.status(400).json({ message: "Invalid food data", error: error.message });
+      res.status(400).json({ message: "Invalid food data", error: String(error) });
     }
   });
 
@@ -57,7 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(mealPlan);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch meal plan", error: error.message });
+      res.status(500).json({ message: "Failed to fetch meal plan", error: String(error) });
     }
   });
 
@@ -67,7 +82,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mealPlan = await storage.createMealPlan(validatedMealPlan);
       res.status(201).json(mealPlan);
     } catch (error) {
-      res.status(400).json({ message: "Invalid meal plan data", error: error.message });
+      res.status(400).json({ message: "Invalid meal plan data", error: String(error) });
     }
   });
 
@@ -82,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete meal plan", error: error.message });
+      res.status(500).json({ message: "Failed to delete meal plan", error: String(error) });
     }
   });
 
@@ -93,7 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mealItem = await storage.addMealItem(validatedMealItem);
       res.status(201).json(mealItem);
     } catch (error) {
-      res.status(400).json({ message: "Invalid meal item data", error: error.message });
+      res.status(400).json({ message: "Invalid meal item data", error: String(error) });
     }
   });
 
@@ -109,7 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(mealItem);
     } catch (error) {
-      res.status(500).json({ message: "Failed to update meal item", error: error.message });
+      res.status(500).json({ message: "Failed to update meal item", error: String(error) });
     }
   });
 
@@ -124,7 +139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete meal item", error: error.message });
+      res.status(500).json({ message: "Failed to delete meal item", error: String(error) });
     }
   });
 
@@ -140,7 +155,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(goals);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch user goals", error: error.message });
+      res.status(500).json({ message: "Failed to fetch user goals", error: String(error) });
     }
   });
 
@@ -150,7 +165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const goals = await storage.upsertUserGoals(validatedGoals);
       res.json(goals);
     } catch (error) {
-      res.status(400).json({ message: "Invalid goals data", error: error.message });
+      res.status(400).json({ message: "Invalid goals data", error: String(error) });
     }
   });
 
@@ -167,7 +182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(waterTracking);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch water tracking", error: error.message });
+      res.status(500).json({ message: "Failed to fetch water tracking", error: String(error) });
     }
   });
 
@@ -177,7 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tracking = await storage.upsertWaterTracking(validatedTracking);
       res.json(tracking);
     } catch (error) {
-      res.status(400).json({ message: "Invalid water tracking data", error: error.message });
+      res.status(400).json({ message: "Invalid water tracking data", error: String(error) });
     }
   });
 
@@ -188,7 +203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const templates = await storage.getMealTemplates(userId);
       res.json(templates);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch templates", error: error.message });
+      res.status(500).json({ message: "Failed to fetch templates", error: String(error) });
     }
   });
 
@@ -198,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const template = await storage.createMealTemplate(validatedTemplate);
       res.status(201).json(template);
     } catch (error) {
-      res.status(400).json({ message: "Invalid template data", error: error.message });
+      res.status(400).json({ message: "Invalid template data", error: String(error) });
     }
   });
 
@@ -210,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const nutrition = await storage.getDailyNutrition(date, userId);
       res.json(nutrition);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch daily nutrition", error: error.message });
+      res.status(500).json({ message: "Failed to fetch daily nutrition", error: String(error) });
     }
   });
 
@@ -221,7 +236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const nutrition = await storage.getWeeklyNutrition(startDate, userId);
       res.json(nutrition);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch weekly nutrition", error: error.message });
+      res.status(500).json({ message: "Failed to fetch weekly nutrition", error: String(error) });
     }
   });
 
@@ -232,7 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const nutrition = await storage.getMealTypeNutrition(date, userId);
       res.json(nutrition);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch meal nutrition", error: error.message });
+      res.status(500).json({ message: "Failed to fetch meal nutrition", error: String(error) });
     }
   });
 
@@ -249,7 +264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(mealPlan);
     } catch (error) {
-      res.status(500).json({ message: "Failed to ensure meal plan", error: error.message });
+      res.status(500).json({ message: "Failed to ensure meal plan", error: String(error) });
     }
   });
 

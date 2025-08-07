@@ -13,11 +13,17 @@ import {
   type InsertMealTemplate,
   type MealPlanWithItems,
   type DailyNutrition,
-  type MealTypeNutrition
+  type MealTypeNutrition,
+  type User,
+  type UpsertUser
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+
   // Foods
   getFoods(): Promise<Food[]>;
   getFoodById(id: string): Promise<Food | undefined>;
@@ -54,6 +60,7 @@ export interface IStorage {
 }
 
 export class MemStorage implements IStorage {
+  private users: Map<string, User>;
   private foods: Map<string, Food>;
   private mealPlans: Map<string, MealPlan>;
   private mealItems: Map<string, MealItem>;
@@ -62,6 +69,7 @@ export class MemStorage implements IStorage {
   private mealTemplates: Map<string, MealTemplate>;
 
   constructor() {
+    this.users = new Map();
     this.foods = new Map();
     this.mealPlans = new Map();
     this.mealItems = new Map();
@@ -118,7 +126,15 @@ export class MemStorage implements IStorage {
 
     defaultFoods.forEach(food => {
       const id = randomUUID();
-      this.foods.set(id, { ...food, id });
+      const fullFood: Food = {
+        ...food,
+        id,
+        fiberPerUnit: food.fiberPerUnit ?? 0,
+        sugarPerUnit: food.sugarPerUnit ?? 0,
+        iconClass: food.iconClass ?? "fas fa-utensils",
+        iconColor: food.iconColor ?? "gray"
+      };
+      this.foods.set(id, fullFood);
     });
   }
 
@@ -135,6 +151,36 @@ export class MemStorage implements IStorage {
     this.userGoals.set("default", defaultGoals);
   }
 
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existingUser = this.users.get(userData.id || "");
+    if (existingUser) {
+      const updatedUser: User = {
+        ...existingUser,
+        ...userData,
+        updatedAt: new Date(),
+      };
+      this.users.set(updatedUser.id, updatedUser);
+      return updatedUser;
+    } else {
+      const newUser: User = {
+        id: userData.id || randomUUID(),
+        email: userData.email || null,
+        firstName: userData.firstName || null,
+        lastName: userData.lastName || null,
+        profileImageUrl: userData.profileImageUrl || null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      this.users.set(newUser.id, newUser);
+      return newUser;
+    }
+  }
+
   async getFoods(): Promise<Food[]> {
     return Array.from(this.foods.values());
   }
@@ -145,7 +191,14 @@ export class MemStorage implements IStorage {
 
   async createFood(insertFood: InsertFood): Promise<Food> {
     const id = randomUUID();
-    const food: Food = { ...insertFood, id };
+    const food: Food = {
+      ...insertFood,
+      id,
+      fiberPerUnit: insertFood.fiberPerUnit ?? 0,
+      sugarPerUnit: insertFood.sugarPerUnit ?? 0,
+      iconClass: insertFood.iconClass ?? "fas fa-utensils",
+      iconColor: insertFood.iconColor ?? "gray"
+    };
     this.foods.set(id, food);
     return food;
   }
@@ -173,7 +226,11 @@ export class MemStorage implements IStorage {
 
   async createMealPlan(insertMealPlan: InsertMealPlan): Promise<MealPlan> {
     const id = randomUUID();
-    const mealPlan: MealPlan = { ...insertMealPlan, id };
+    const mealPlan: MealPlan = {
+      ...insertMealPlan,
+      id,
+      userId: insertMealPlan.userId ?? "default"
+    };
     this.mealPlans.set(id, mealPlan);
     return mealPlan;
   }
@@ -189,7 +246,12 @@ export class MemStorage implements IStorage {
 
   async addMealItem(insertMealItem: InsertMealItem): Promise<MealItem> {
     const id = randomUUID();
-    const mealItem: MealItem = { ...insertMealItem, id };
+    const mealItem: MealItem = {
+      ...insertMealItem,
+      id,
+      quantity: insertMealItem.quantity ?? 1,
+      order: insertMealItem.order ?? 0
+    };
     this.mealItems.set(id, mealItem);
     return mealItem;
   }
@@ -229,7 +291,16 @@ export class MemStorage implements IStorage {
     
     const goals: UserGoals = existing 
       ? { ...existing, ...insertGoals }
-      : { ...insertGoals, id: randomUUID(), userId };
+      : { 
+          ...insertGoals, 
+          id: randomUUID(), 
+          userId,
+          targetCalories: insertGoals.targetCalories ?? 2000,
+          targetProtein: insertGoals.targetProtein ?? 150,
+          targetCarbs: insertGoals.targetCarbs ?? 250,
+          targetFat: insertGoals.targetFat ?? 65,
+          targetWater: insertGoals.targetWater ?? 8
+        };
     
     this.userGoals.set(userId, goals);
     return goals;
@@ -247,7 +318,12 @@ export class MemStorage implements IStorage {
     
     const tracking: WaterTracking = existing
       ? { ...existing, ...insertTracking }
-      : { ...insertTracking, id: randomUUID(), userId };
+      : { 
+          ...insertTracking, 
+          id: randomUUID(), 
+          userId,
+          glassesConsumed: insertTracking.glassesConsumed ?? 0
+        };
     
     this.waterTracking.set(tracking.id, tracking);
     return tracking;
@@ -260,7 +336,12 @@ export class MemStorage implements IStorage {
 
   async createMealTemplate(insertTemplate: InsertMealTemplate): Promise<MealTemplate> {
     const id = randomUUID();
-    const template: MealTemplate = { ...insertTemplate, id };
+    const template: MealTemplate = { 
+      ...insertTemplate, 
+      id,
+      userId: insertTemplate.userId ?? "default",
+      description: insertTemplate.description ?? null
+    };
     this.mealTemplates.set(id, template);
     return template;
   }
