@@ -28,15 +28,15 @@ export default function Sidebar() {
           {navigationItems.map((item) => (
             <li key={item.href}>
               <Link href={item.href}>
-                <a className={cn(
-                  "flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition-colors",
+                <div className={cn(
+                  "flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition-colors cursor-pointer",
                   location === item.href 
                     ? "bg-primary/10 text-primary" 
                     : "text-gray-600 hover:bg-gray-100"
                 )}>
                   <i className={`${item.icon} w-5`}></i>
                   <span>{item.label}</span>
-                </a>
+                </div>
               </Link>
             </li>
           ))}
